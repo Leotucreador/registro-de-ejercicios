@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Registro de Ejercicios</title>
+  <style>
+    :root{--accent:#2563eb;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, Arial; margin:0; padding:24px; background:#f8fafc; color:#0f172a}
+    .container{max-width:980px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(12,15,20,0.06);margin-bottom:16px}
+    form .row{display:flex;gap:8px;flex-wrap:wrap}
+    label{font-size:13px;color:var(--muted)}
+    input,select,textarea{padding:8px;border:1px solid #e6eef8;border-radius:8px;font-size:14px}
+    input[type=number]{width:100px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    button.secondary{background:#f1f5f9;color:#0f172a}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left;font-size:14px}
+    .small{font-size:13px;color:var(--muted)}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef2ff;color:#0b61d8;font-weight:600;font-size:12px}
+    .controls{display:flex;gap:8px;align-items:center}
+    canvas{width:100%;height:200px}
+    @media(min-width:720px){form .row>div{flex:1}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Registro ejercicios de 3 gamines</h1>
+      <div class="small">Datos guardados en <strong>la nube</strong></div>
+    </header>
+
+    <section class="card" id="formCard">
+      <form id="exerciseForm">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div class="small">Registra los ejercicos</div>
+          <div class="controls">
+            <button type="button" id="exportCsv" class="secondary">Exportar pdf</button>
+            <button type="button" id="exportJson" class="secondary">Exportar JSON</button>
+            <button type="button" id="clearAll" class="secondary">Borrar todo</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Fecha</label>
+            <input type="date" id="fecha" required />
+          </div>
+          <div>
+            <label>Ejercicio (grupo)</label>
+            <select id="ejercicio" required>
+              <option value="Pecho">Pecho</option>
+              <option value="Espalda">Espalda</option>
+              <option value="Piernas">Piernas</option>
+              <option value="Bíceps">Bíceps</option>
+              <option value="Tríceps">Tríceps</option>
+              <option value="Hombros">Hombros</option>
+              <option value="Abdomen">Abdomen</option>
+              <option value="Cardio">Cardio</option>
+            </select>
+          </div>
+          <div>
+            <label>Nombre del ejercicio</label>
+            <input type="text" id="nombre" placeholder="Press banca, Sentadilla..." />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label>Series</label>
+            <input type="number" id="series" min="0" />
+          </div>
+          <div>
+            <label>Repeticiones</label>
+            <input type="number" id="reps" min="0" />
+          </div>
+          <div>
+            <label>Peso (kg)</label>
+            <input type="number" id="peso" step="0.1" min="0" />
+          </div>
+          <div style="flex:1">
+            <label>Duración (min)</label>
+            <input type="number" id="duracion" min="0" />
+          </div>
+        </div>
+
+        <div style="margin-top:8px">
+          <label>Notas</label>
+          <textarea id="notas" rows="2" placeholder="Observaciones, sensaciones, etc."></textarea>
+        </div>
+
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button type="submit">Guardar</button>
+          <button type="button" id="resetForm" class="secondary">Limpiar formulario</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="small">Entradas</div>
+          <div class="pill" id="count">0 registros</div>
+        </div>
+        <div class="controls">
+          <label class="small">Filtrar:</label>
+          <select title="si" id="filterExercise">
+            <option value="">Todos</option>
+            <option>Pecho</option>
+            <option>Espalda</option>
+            <option>Piernas</option>
+            <option>Bíceps</option>
+            <option>Tríceps</option>
+            <option>Hombros</option>
+            <option>Abdomen</option>
+            <option>Cardio</option>
+          </select>
+          <label class="small">Desde</label>
+          <input type="date" id="from" />
+          <label class="small">Hasta</label>
+          <input type="date" id="to" />
+          <button id="applyFilter" class="secondary">Aplicar</button>
+          <button id="clearFilter" class="secondary">Quitar filtro</button>
+        </div>
+      </div>
+
+      <table id="table">
+        <thead>
+          <tr><th>Fecha</th><th>Grupo</th><th>Ejercicio</th><th>Series</th><th>Reps</th><th>Peso</th><th>Duración</th><th>Notas</th><th>Acciones</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="small">Progreso / Gráfica</div>
+        <div>
+          <label class="small">Ejercicio</label>
+          <select id="chartExercise" title="ola" >
+            <option value="Pecho">Pecho</option>
+            <option value="Espalda">Espalda</option>
+            <option value="Piernas">Piernas</option>
+            <option value="Bíceps">Bíceps</option>
+            <option value="Tríceps">Tríceps</option>
+            <option value="Hombros">Hombros</option>
+            <option value="Abdomen">Abdomen</option>
+            <option value="Cardio">Cardio</option>
+          </select>
+        </div>
+      </div>
+      <canvas id="chartCanvas"></canvas>
+    </section>
+
+  </div>
+
+  <script>
+    // --- Utilities ---
+    const LS_KEY = 'registro_ejercicios_v1'
+    const q = sel => document.querySelector(sel)
+    const qa = sel => document.querySelectorAll(sel)
+
+    function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+
+    function load(){
+      try{ return JSON.parse(localStorage.getItem(LS_KEY)) || [] } catch(e){return []}
+    }
+    function save(data){ localStorage.setItem(LS_KEY, JSON.stringify(data)) }
+
+    // --- App state ---
+    let items = load()
+    let editingId = null
+
+    // --- DOM refs ---
+    const form = q('#exerciseForm')
+    const tBody = q('#table tbody')
+    const countBadge = q('#count')
+    const filterExercise = q('#filterExercise')
+    const from = q('#from')
+    const to = q('#to')
+    const applyFilter = q('#applyFilter')
+    const clearFilter = q('#clearFilter')
+    const exportCsv = q('#exportCsv')
+    const exportJson = q('#exportJson')
+    const clearAll = q('#clearAll')
+    const resetForm = q('#resetForm')
+    const chartExercise = q('#chartExercise')
+    const chartCanvas = q('#chartCanvas')
+
+    function formatDate(d){
+      const dt = new Date(d)
+      if (isNaN(dt)) return ''
+      return dt.toLocaleDateString()
+    }
+
+    function renderTable(list){
+      tBody.innerHTML = ''
+      if (!list.length){ tBody.innerHTML = '<tr><td colspan="9" class="small">Sin registros</td></tr>' }
+      list.forEach(it=>{
+        const tr = document.createElement('tr')
+        tr.innerHTML = `
+          <td>${formatDate(it.fecha)}</td>
+          <td>${it.ejercicio}</td>
+          <td>${it.nombre||''}</td>
+          <td>${it.series||''}</td>
+          <td>${it.reps||''}</td>
+          <td>${it.peso||''}</td>
+          <td>${it.duracion||''}</td>
+          <td>${(it.notas||'').slice(0,60)}</td>
+          <td>
+            <button data-id="${it.id}" class="editBtn">Editar</button>
+            <button data-id="${it.id}" class="delBtn secondary">Borrar</button>
+          </td>`
+        tBody.appendChild(tr)
+      })
+      // attach events
+      qa('.editBtn').forEach(b=>b.addEventListener('click',e=>startEdit(e.target.dataset.id)))
+      qa('.delBtn').forEach(b=>b.addEventListener('click',e=>deleteItem(e.target.dataset.id)))
+      countBadge.textContent = `${list.length} registros`
+    }
+
+    function refresh(){
+      renderTable(items.slice().sort((a,b)=> new Date(b.fecha) - new Date(a.fecha)))
+      renderChart()
+    }
+
+    function startEdit(id){
+      const it = items.find(x=>x.id===id)
+      if(!it) return
+      editingId = id
+      q('#fecha').value = it.fecha
+      q('#ejercicio').value = it.ejercicio
+      q('#nombre').value = it.nombre || ''
+      q('#series').value = it.series || ''
+      q('#reps').value = it.reps || ''
+      q('#peso').value = it.peso || ''
+      q('#duracion').value = it.duracion || ''
+      q('#notas').value = it.notas || ''
+      q('#fecha').focus()
+    }
+
+    function deleteItem(id){
+      if(!confirm('¿Borrar este registro?')) return
+      items = items.filter(x=>x.id!==id)
+      save(items)
+      refresh()
+    }
+
+    form.addEventListener('submit', e=>{
+      e.preventDefault()
+      const data = {
+        id: editingId || uid(),
+        fecha: q('#fecha').value || new Date().toISOString().slice(0,10),
+        ejercicio: q('#ejercicio').value,
+        nombre: q('#nombre').value.trim(),
+        series: q('#series').value ? Number(q('#series').value) : null,
+        reps: q('#reps').value ? Number(q('#reps').value) : null,
+        peso: q('#peso').value ? Number(q('#peso').value) : null,
+        duracion: q('#duracion').value ? Number(q('#duracion').value) : null,
+        notas: q('#notas').value.trim()
+      }
+      if(editingId){
+        items = items.map(it=> it.id===editingId ? data : it)
+        editingId = null
+      } else {
+        items.push(data)
+      }
+      save(items)
+      form.reset()
+      refresh()
+    })
+
+    resetForm.addEventListener('click', ()=>{ form.reset(); editingId = null })
+
+    applyFilter.addEventListener('click', ()=>{
+      const ex = filterExercise.value
+      const f = from.value
+      const t = to.value
+      let filtered = items.slice()
+      if(ex) filtered = filtered.filter(x=>x.ejercicio===ex)
+      if(f) filtered = filtered.filter(x=> new Date(x.fecha) >= new Date(f))
+      if(t) filtered = filtered.filter(x=> new Date(x.fecha) <= new Date(t))
+      renderTable(filtered.sort((a,b)=> new Date(b.fecha)-new Date(a.fecha)))
+    })
+    clearFilter.addEventListener('click', ()=>{ filterExercise.value=''; from.value=''; to.value=''; refresh() })
+
+    exportJson.addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(items, null, 2)], {type:'application/json'})
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a'); a.href = url; a.download = 'ejercicios.json'; a.click(); URL.revokeObjectURL(url)
+    })
+
+    exportCsv.addEventListener('click', ()=>{
+      const cols = ['id','fecha','ejercicio','nombre','series','reps','peso','duracion','notas']
+      const rows = [cols.join(',')].concat(items.map(it=>cols.map(c=>`"${(it[c]===null||it[c]===undefined)?'':String(it[c]).replace(/"/g,'""')}"`).join(',')))
+      const blob = new Blob([rows.join('\n')], {type:'text/csv'})
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='ejercicios.csv'; a.click(); URL.revokeObjectURL(url)
+    })
+
+    clearAll.addEventListener('click', ()=>{
+      if(!confirm('Borrar todos los registros?')) return
+      items = []
+      save(items)
+      refresh()
+    })
+
+    // --- Simple chart: peso por fecha para un grupo de ejercicio ---
+    function renderChart(){
+      const ex = chartExercise.value
+      const ctx = chartCanvas.getContext('2d')
+      // clear
+      chartCanvas.width = chartCanvas.clientWidth
+      chartCanvas.height = 240
+      ctx.clearRect(0,0,chartCanvas.width, chartCanvas.height)
+
+      const data = items.filter(it=>it.ejercicio===ex && it.peso!=null).slice().sort((a,b)=> new Date(a.fecha)-new Date(b.fecha))
+      if(!data.length){
+        ctx.fillStyle = '#94a3b8'; ctx.font='14px sans-serif'; ctx.fillText('No hay datos de peso para '+ex, 10, 30); return
+      }
+      const padding = 40
+      const w = chartCanvas.width - padding*2
+      const h = chartCanvas.height - padding*2
+      const dates = data.map(d=>d.fecha)
+      const values = data.map(d=>d.peso)
+      const min = Math.min(...values), max = Math.max(...values)
+      // scale
+      function sx(i){ return padding + (i/(values.length-1||1))*w }
+      function sy(v){ return padding + h - ((v-min)/(max-min||1))*h }
+
+      // axes
+      ctx.strokeStyle = '#e6eef8'; ctx.lineWidth=1
+      ctx.beginPath(); ctx.moveTo(padding, padding); ctx.lineTo(padding, padding+h); ctx.lineTo(padding+w, padding+h); ctx.stroke()
+      // labels
+      ctx.fillStyle = '#334155'; ctx.font='12px sans-serif'; ctx.fillText(max+' kg', 6, padding+8)
+      ctx.fillText(min+' kg', 6, padding+h)
+
+      // line
+      ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2; ctx.beginPath()
+      values.forEach((v,i)=>{
+        const x = sx(i), y = sy(v)
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y)
+      })
+      ctx.stroke()
+      // points
+      values.forEach((v,i)=>{
+        const x = sx(i), y = sy(v)
+        ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fillStyle='#2563eb'; ctx.fill()
+        ctx.fillStyle = '#0f172a'; ctx.font='11px sans-serif'; ctx.fillText(values[i], x+6, y+4)
+      })
+      // x labels
+      ctx.fillStyle='#475569'; ctx.font='11px sans-serif'
+      values.forEach((v,i)=>{
+        const x = sx(i)
+        let label = dates[i]
+        ctx.fillText(label, x-20, padding+h+18)
+      })
+    }
+
+    chartExercise.addEventListener('change', renderChart)
+
+    // initial render
+    refresh()
+
+  </script>
+</body>
+</html>
